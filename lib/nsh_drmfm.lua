@@ -64,8 +64,12 @@ for i = 1, NUM_VOICES do
   vox[i].midi_mode = 1
   vox[i].midi_note = 48
   vox[i].midi_vel = 100
+  vox[i].midi_ccA_perf = false
+  vox[i].midi_ccB_perf = false
   vox[i].midi_ccA_num = 0
   vox[i].midi_ccB_num = 0
+  vox[i].midi_ccA_val = 127
+  vox[i].midi_ccB_val = 127
   vox[i].midi_ccA_mod = 0
   vox[i].midi_ccB_mod = 0
 end
@@ -73,17 +77,17 @@ end
 local prms = {}
 prms.kit = {
   "model", "choke", "uw_sample", "uw_mode", "level", "dist", "pan", "pan_drift", "send_a", "send_b", "pitch", "tune", "decay", "decay_drift",
-  "mod1", "mod2", "mod3", "mod4", "mod5", "mod6", "mod7", "mod8",
-  "midi_device", "midi_channel", "midi_mode", "midi_note", "midi_vel", "midi_ccA_num", "midi_ccB_num", "dist_pmc", "send_a_pmc", "send_b_pmc", "decay_pmc",
-  "mod1_pmc", "mod2_pmc", "mod3_pmc", "mod4_pmc", "mod5_pmc", "mod6_pmc", "mod7_pmc", "mod8_pmc", "midi_ccA_pmc", "midi_ccB_pmc"
+  "mod1", "mod2", "mod3", "mod4", "mod5", "mod6", "mod7", "mod8", "midi_device", "midi_channel", "midi_mode", "midi_note", "midi_vel",
+  "midi_ccA_num", "midi_ccB_num", "midi_ccA_val", "midi_ccB_val", "dist_pmc", "send_a_pmc", "send_b_pmc", "decay_pmc", "mod1_pmc", "mod2_pmc",
+  "mod3_pmc", "mod4_pmc", "mod5_pmc", "mod6_pmc", "mod7_pmc", "mod8_pmc", "midi_ccA_pmd", "midi_ccB_pmd", "midi_ccA_pmc", "midi_ccB_pmc"
 }
 
 prms.hide = {
   "model", "choke", "uw_params", "uw_sample", "uw_clear", "uw_mode", "levels", "level", "dist", "pan", "pan_drift", "send_a", "send_b", "synthesis",
   "pitch", "tune", "decay", "decay_drift", "sample_params", "mod1", "mod2", "mod3", "mod4", "mod5", "mod6", "mod7", "mod8",
-  "midi", "midi_device", "midi_mode", "midi_note", "midi_vel", "midi_channel", "midi_ccA_num", "midi_ccB_num", "dist_pmc",
+  "midi", "midi_device", "midi_mode", "midi_note", "midi_vel", "midi_channel", "midi_ccA_num", "midi_ccB_num", "midi_ccA_val", "midi_ccB_val", "dist_pmc",
   "send_a_pmc", "send_b_pmc", "decay_pmc", "mod1_pmc", "mod2_pmc", "mod3_pmc", "mod4_pmc", "mod5_pmc", "mod6_pmc", "mod7_pmc", "mod8_pmc",
-  "midi_ccA_pmc", "midi_ccB_pmc"
+  "midi_ccA_pmd", "midi_ccB_pmd", "midi_ccA_pmc", "midi_ccB_pmc"
 }
 
 prms.vox = {
@@ -99,7 +103,8 @@ prms.uw = {
 }
 
 prms.midi = {
-  "model", "midi", "midi_device", "midi_mode", "midi_note", "midi_vel", "midi_channel", "midi_ccA_num", "midi_ccB_num", "midi_ccA_pmc", "midi_ccB_pmc"
+  "model", "midi", "midi_device", "midi_mode", "midi_note", "midi_vel", "midi_channel",
+  "midi_ccA_num", "midi_ccB_num", "midi_ccA_val", "midi_ccB_val", "midi_ccA_pmd", "midi_ccB_pmd", "midi_ccA_pmc", "midi_ccB_pmc"
 }
 
 prms.specs = {
@@ -115,7 +120,7 @@ prms.specs = {
       function(param) return round_form(util.linlin(0, 1, 0, 100, param:get()), 1, "%") end,
       function(param) return round_form(util.linlin(0, 1, -100, 100, param:get()), 1, "%") end,
     },
-    default = {pitch = 0, decay = 0.1, mod1 = 0.5, mod2 = 1, mod3 = 0, mod4 = 1, mod5 = 0, mod6 = 0}
+    default = {pitch = -3, decay = 0.1, mod1 = 0.5, mod2 = 1, mod3 = 0, mod4 = 1, mod5 = 0, mod6 = 0}
   },
   SD = {
     names = {"mix [body/noise]", "tone", "noise colour", "noise floor", "body decay", "mod depth", "mod ratio", "mod decay"},
@@ -255,7 +260,7 @@ prms.specs = {
       function(param) return "-" end,
       function(param) return "-" end
     },
-    default = {}
+    default = {midi_mode = 1, midi_vel = 100, midi_ccA_num = 0, midi_ccB_num = 0, midi_ccA_pmc = 0, midi_ccB_pmc = 0}
   },
 }
 
@@ -455,24 +460,32 @@ local function set_param(i, key, val)
   ui.draw_view(ui.PKIT)
 end
 
-local function set_perf_macros(val)
-  engine.drmfm_kit_mod(val)
-  for i = 1, NUM_VOICES do
-    if vox[i].model == "MIDI" then
-      if vox[i].midi_ccA_mod ~= 0 and vox[i].midi_ccA_num > 0 then
-        local cc_val = math.floor(vox[i].midi_ccA_mod * val)
-        vox[i].midi_dev:cc(vox[i].midi_ccA_num, cc_val)
+local function set_midi_perf(i, val, perf)
+  if vox[i].model == "MIDI" then
+    if vox[i].midi_ccA_mod ~= 0 and vox[i].midi_ccA_num > 0 then
+      if (perf and vox[i].midi_ccA_perf) or perf == nil then
+        local cc_val = vox[i].midi_ccA_val + math.floor(vox[i].midi_ccA_mod * val)
+        vox[i].midi_dev:cc(vox[i].midi_ccA_num, cc_val, vox[i].midi_ch)
       end
-      if vox[i].midi_ccB_mod ~= 0 and vox[i].midi_ccB_num > 0 then
-        local cc_val = math.floor(vox[i].midi_ccB_mod * val)
-        vox[i].midi_dev:cc(vox[i].midi_ccB_num, cc_val)
+    end
+    if vox[i].midi_ccB_mod ~= 0 and vox[i].midi_ccB_num > 0 then
+      if (perf and vox[i].midi_ccB_perf) or perf == nil then
+        local cc_val = vox[i].midi_ccB_val + math.floor(vox[i].midi_ccB_mod * val)
+        vox[i].midi_dev:cc(vox[i].midi_ccB_num, cc_val, vox[i].midi_ch)
       end
     end
   end
 end
 
+local function set_perf_macros(val)
+  engine.drmfm_kit_mod(val)
+  for i = 1, NUM_VOICES do
+    set_midi_perf(i, val, true)
+  end
+end
+
 local function add_params()
-  params:add_group("drmfm_params", "drmFM [kit]", ((NUM_VOICES * 49) + 15))
+  params:add_group("drmfm_params", "drmFM [kit]", ((NUM_VOICES * 53) + 15))
 
   params:add_separator("drmfm_kits", "drmFM kit")
 
@@ -494,7 +507,10 @@ local function add_params()
   params:set_action("drmfm_load_voice", function() fs.enter(kit.voice_path, load_drmfm_voice) end)
 
   params:add_trigger("drmfm_save_voice", "< save voice")
-  params:set_action("drmfm_save_voice", function() tx.enter(save_drmfm_voice, vox[vox.selected].model.."_") end)
+  params:set_action("drmfm_save_voice", function()
+    local txt = vox[vox.selected].loaded == "" and vox[vox.selected].model.."_" or vox[vox.selected].loaded
+    tx.enter(save_drmfm_voice, txt)
+  end)
 
   params:add_separator("drmfm_voice", "drmFM voice")
 
@@ -577,14 +593,20 @@ local function add_params()
     params:add_number("drmfm_midi_note_"..i, "midi note", 0, 127, 60 + i, function(param) return mu.note_num_to_name(param:get(), true) end)
     params:set_action("drmfm_midi_note_"..i, function(val) vox[i].midi_note = val end)
 
-    params:add_number("drmfm_midi_vel_"..i, "velocity", 0, 127, 100)
+    params:add_number("drmfm_midi_vel_"..i, "velocity", 1, 127, 100)
     params:set_action("drmfm_midi_vel_"..i, function(val) vox[i].midi_vel = val end)
 
     params:add_number("drmfm_midi_ccA_num_"..i, "cc A number", 0, 127, 0, function(param) return param:get() == 0 and "off" or param:get() end)
     params:set_action("drmfm_midi_ccA_num_"..i, function(val) vox[i].midi_ccA_num = val end)
 
+    params:add_number("drmfm_midi_ccA_val_"..i, "cc A base", 0, 127, 64, function(param) return params:get("drmfm_midi_ccA_num_"..i) == 0 and "-" or param:get() end)
+    params:set_action("drmfm_midi_ccA_val_"..i, function(val) vox[i].midi_ccA_val = val end)
+
     params:add_number("drmfm_midi_ccB_num_"..i, "cc B number", 0, 127, 0, function(param) return param:get() == 0 and "off" or param:get() end)
     params:set_action("drmfm_midi_ccB_num_"..i, function(val) vox[i].midi_ccB_num = val end)
+
+    params:add_number("drmfm_midi_ccB_val_"..i, "cc B base", 0, 127, 64, function(param) return params:get("drmfm_midi_ccB_num_"..i) == 0 and "-" or param:get() end)
+    params:set_action("drmfm_midi_ccB_val_"..i, function(val) vox[i].midi_ccB_val = val end)
   end
 
   params:add_separator("drmfm_modulation_settings", "morph settings")
@@ -615,8 +637,14 @@ local function add_params()
     end
     
     ----- MIDI model params -----
+    params:add_option("drmfm_midi_ccA_pmd_"..i, "cc A morph", {"off", "on"}, 1)
+    params:set_action("drmfm_midi_ccA_pmd_"..i, function(mode) vox[i].midi_ccA_perf = mode == 2 and true or false end)
+
     params:add_number("drmfm_midi_ccA_pmc_"..i, "cc A depth", -127, 127, 0)
     params:set_action("drmfm_midi_ccA_pmc_"..i, function(val) vox[i].midi_ccA_mod = val end)
+
+    params:add_option("drmfm_midi_ccB_pmd_"..i, "cc B morph", {"off", "on"}, 1)
+    params:set_action("drmfm_midi_ccB_pmd_"..i, function(mode) vox[i].midi_ccB_perf = mode == 2 and true or false end)
 
     params:add_number("drmfm_midi_ccB_pmc_"..i, "cc B depth", -127, 127, 0)
     params:set_action("drmfm_midi_ccB_pmc_"..i, function(val) vox[i].midi_ccB_mod = val end)
@@ -664,6 +692,14 @@ function drmfm.get_kit()
   return kit.loaded
 end
 
+function drmfm.get_vox(i)
+  return vox[i].loaded
+end
+
+function drmfm.get_key_mod(i)
+  return vox[i].key_mod
+end
+
 function drmfm.get_file_info(i)
   local info = {}
   info.name = vox[i].sample_name
@@ -686,7 +722,8 @@ function drmfm.save_kit()
 end
 
 function drmfm.save_voice()
-  tx.enter(save_drmfm_voice, vox[vox.selected].model.."_")
+  local txt = vox[vox.selected].loaded == "" and vox[vox.selected].model.."_" or vox[vox.selected].loaded
+  tx.enter(save_drmfm_voice, txt)
 end
 
 function drmfm.load_kit()
@@ -747,12 +784,13 @@ function drmfm.exec_copy(i)
   end
 end
 
-function drmfm.key_mod(i, z)
+function drmfm.set_key_mod(i, z)
   vox[i].key_mod = z == 1 and true or false
   engine.drmfm_set_param(i - 1, "keyMod", z)
+  set_midi_perf(i, z)
 end
 
-function drmfm.kit_mod(action)
+function drmfm.set_kit_mod(action)
   if action == "run" then
     if kit.modclk ~= nil then
       clock.cancel(kit.modclk)
