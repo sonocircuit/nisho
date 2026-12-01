@@ -807,8 +807,8 @@ ui.key[ui.PSET] = function(n, z)
       local yes = {func = clear_all_patterns, args = {}}
       ui.popup_set("clear   all   patterns", yes)
     else
-      ui.set_view(ui.IMPT)
       load_pattern_data(pset_list[pset_focus])
+      ui.set_view(ui.IMPT)
     end
   elseif n == 3 and z == 1 then
     if shift then
@@ -1224,16 +1224,21 @@ ui.redraw[ui.EKIT] = function()
     screen.rect(0, 23, width, 20)
     screen.fill()
   elseif ui.kit_action == 2 then
+    local action_txt = drmfm.kit_morph and "init" or "copy"
     screen.level(15)
     screen.font_size(8)
     screen.move(64, 12)
-    screen.text_center("drmFM  action:   copy")
+    screen.text_center("drmFM  action:   "..action_txt)
     screen.level(4)
     screen.move(64, 39)
-    if drmfm.copy_data then
-      screen.text_center("- ready   to   paste -")
+    if drmfm.kit_morph then
+      screen.text_center("- press   voice   key -")
     else
-      screen.text_center("- clipboard   empty -")
+      if drmfm.copy_data then
+        screen.text_center("- ready   to   paste -")
+      else
+        screen.text_center("- clipboard   empty -")
+      end
     end
   elseif ui.kit_action == 3 then
     local kit_txt = drmfm.get_kit()
