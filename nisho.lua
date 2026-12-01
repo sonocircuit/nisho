@@ -68,7 +68,6 @@ drm.vel_lo = 32
 
 -- notes
 notes = {}
-notes.names = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
 notes.last = 1
 notes.home = 1
 notes.scale_root = 24
@@ -433,8 +432,8 @@ prms.kit = {
     {"dist", "pan_drift", "send_b", "mod2", "mod1", "mod4", "mod6", "mod8",}
   },
   MIDI = {
-    {"midi_device", "midi_note", "midi_ccA_num"},
-    {"midi_channel", "midi_vel", "midi_ccB_num"}
+    {"midi_device", "midi_note", "midi_ccA_num", "midi_ccB_num"},
+    {"midi_channel", "midi_vel", "midi_ccA_val", "midi_ccB_val"}
   }
 }
 
@@ -449,8 +448,8 @@ prms.kitmod = {
     {"choke", "dist_pmc", "send_b_pmc", "mod2_pmc", "mod4_pmc", "mod6_pmc", "mod8_pmc"}
   },
   MIDI = {
-    {"model", "midi_ccA_pmc"},
-    {"midi_mode", "midi_ccB_pmc"}
+    {"model", "midi_ccA_pmd", "midi_ccB_pmd"},
+    {"midi_mode", "midi_ccA_pmc", "midi_ccB_pmc"}
   }
 }
 
