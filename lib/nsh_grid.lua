@@ -289,7 +289,7 @@ local function play_chord(i)
         local e = {t = eSCALE, i = voice.keys, note = note, vel = voice[voice.keys].velocity, action = "note_on"} event(e)
       end
     end
-    chrd.name = notes.names[i].." "..chrd.id[t]
+    chrd.name = nv.names[i].." "..chrd.id[t]
     notes.last = chrd.nts[i][t][1][1] + notes.scale_oct * (notes.int_oct[voice.int] + notes.key_oct[voice.keys] + 3)
     -- strum chord
     if chrd.strm then
@@ -444,8 +444,8 @@ local function pattern_slots(x, y, z, off) -- grid one: off = 2
     lnc.x, lnc.y = x, y
     scene_launch(bank, x == 13)
   elseif x == 13 and y == 4 and z == 1 then
-    if ptn.overdub_active and ptn.stop_all then
-      stop_callback()
+    if ptn.overdub_active then
+      clock_stop_callback()
     else
       stop_all_patterns()
     end 
@@ -976,11 +976,17 @@ local function kit_grid(x, y, z, off) -- grid one: off = -7
       if mute.edit then
         if z == 1  then edit_kit_mutes(i) end
       elseif kit_edit and ui.kit_action == 2 then
-        if z == 1 then drmfm.exec_copy(i) end
+        if z == 1 then
+          if drmfm.kit_morph then
+            drmfm.init_model(i)
+          else
+            drmfm.exec_copy(i)
+          end
+        end
       elseif (ptn.clear or (mod.a and mod.c) or (mod.b and mod.d)) then
         if z == 1 then clear_kit_voice(ptn.focus, i) end
       elseif drmfm.kit_morph then
-        drmfm.key_mod(i, z)
+        drmfm.set_key_mod(i, z)
       elseif rep.active then
         if held.kit == 1 and z == 1 then
           reset_trig_step()
@@ -1027,7 +1033,7 @@ local function kit_grid(x, y, z, off) -- grid one: off = -7
         ui.set_view(z == 1 and ui.EKIT or ui.PKIT)    
         kit_edit = z == 1 and true or false
         if ui.kit_action == 1 then
-          if z == 0 then drmfm.kit_mod("stop") end
+          if z == 0 then drmfm.set_kit_mod("stop") end
         elseif ui.kit_action == 2 then
           drmfm.init_copy(z)
         end 
@@ -1043,9 +1049,9 @@ local function kit_grid(x, y, z, off) -- grid one: off = -7
     if y == 10 then
       drmfm.kit_morph = z == 1 and true or false
       if kit_edit and ui.kit_action == 1 and z == 1 then
-        drmfm.kit_mod("run")        
+        drmfm.set_kit_mod("run")        
       end
-      ui.draw_view(ui.PKIT)
+      dirtyscreen = true
     elseif y == 11 then
       if mute.edit and z == 1 then
         clear_mutes()
@@ -1878,10 +1884,10 @@ local function kit_grid_draw(off)
   for x = 1, 2 do
     for y = 10, 11 do
       local i = (x + (11 - y) * 8)
-      g:led(x + 3, y + off, drmfm.viz[i + 0] and 15 or (mute.kit_key[i + 0] and 0 or 2))
-      g:led(x + 5, y + off, drmfm.viz[i + 2] and 15 or (mute.kit_key[i + 2] and 0 or 4))
-      g:led(x + 7, y + off, drmfm.viz[i + 4] and 15 or (mute.kit_key[i + 4] and 0 or 2))
-      g:led(x + 9, y + off, drmfm.viz[i + 6] and 15 or (mute.kit_key[i + 6] and 0 or 4))
+      g:led(x + 3, y + off, drmfm.viz[i + 0] and 15 or (drmfm.get_key_mod(i + 0) and viz.key_mid or (mute.kit_key[i + 0] and 0 or 2)))
+      g:led(x + 5, y + off, drmfm.viz[i + 2] and 15 or (drmfm.get_key_mod(i + 2) and viz.key_mid or (mute.kit_key[i + 2] and 0 or 4)))
+      g:led(x + 7, y + off, drmfm.viz[i + 4] and 15 or (drmfm.get_key_mod(i + 4) and viz.key_mid or (mute.kit_key[i + 4] and 0 or 2)))
+      g:led(x + 9, y + off, drmfm.viz[i + 6] and 15 or (drmfm.get_key_mod(i + 6) and viz.key_mid or (mute.kit_key[i + 6] and 0 or 4)))
     end
   end
 
